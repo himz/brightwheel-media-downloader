@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Brightwheel Media Manifest Exporter
-// @namespace    https://github.com/your-username/brightwheel-feed-scrapper
+// @namespace    https://github.com/himz/brightwheel-media-downloader
 // @version      4.1
 // @description  Exports Brightwheel photo/video URLs, dates, times, and teacher captions to a JSON manifest (supports yearly & incremental backups)
 // @match        https://schools.mybrightwheel.com/*

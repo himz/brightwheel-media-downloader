@@ -31,7 +31,7 @@ Designed for both:
 
 ### Option A: Standalone Binary (Recommended — No Python Required)
 
-Download the latest binary for your OS from the **[Releases](https://github.com/your-username/brightwheel-feed-scrapper/releases)** page:
+Download the latest binary for your OS from the **[Releases](https://github.com/himz/brightwheel-media-downloader/releases)** page:
 - **Windows:** `brightwheel-dl-windows-x64.exe`
 - **macOS (Apple Silicon):** `brightwheel-dl-macos-arm64`
 - **Linux (x64):** `brightwheel-dl-linux-x64`
@@ -55,32 +55,32 @@ Install **Python 3.9+** and **FFmpeg**, then clone and install dependencies:
 ```powershell
 winget install Python.Python.3.12
 winget install Gyan.FFmpeg
-git clone https://github.com/your-username/brightwheel-feed-scrapper.git
-cd brightwheel-feed-scrapper
+git clone https://github.com/himz/brightwheel-media-downloader.git
+cd brightwheel-media-downloader
 py -m pip install -r requirements.txt
 ```
 
 #### Windows (WSL / Ubuntu)
 ```bash
 sudo apt update && sudo apt install -y python3 python3-pip ffmpeg
-git clone https://github.com/your-username/brightwheel-feed-scrapper.git
-cd brightwheel-feed-scrapper
+git clone https://github.com/himz/brightwheel-media-downloader.git
+cd brightwheel-media-downloader
 python3 -m pip install -r requirements.txt
 ```
 
 #### macOS
 ```bash
 brew install python ffmpeg
-git clone https://github.com/your-username/brightwheel-feed-scrapper.git
-cd brightwheel-feed-scrapper
+git clone https://github.com/himz/brightwheel-media-downloader.git
+cd brightwheel-media-downloader
 python3 -m pip install -r requirements.txt
 ```
 
 #### Linux (Ubuntu / Debian)
 ```bash
 sudo apt update && sudo apt install -y python3 python3-pip ffmpeg
-git clone https://github.com/your-username/brightwheel-feed-scrapper.git
-cd brightwheel-feed-scrapper
+git clone https://github.com/himz/brightwheel-media-downloader.git
+cd brightwheel-media-downloader
 python3 -m pip install -r requirements.txt
 ```
 
