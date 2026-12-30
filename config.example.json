@@ -1,0 +1,8 @@
+{
+  "out_dir": "~/Pictures/Brightwheel",
+  "lat": 37.2560,
+  "lon": -121.9230,
+  "timezone": "America/Los_Angeles",
+  "workers": 4,
+  "stage_new": true
+}
