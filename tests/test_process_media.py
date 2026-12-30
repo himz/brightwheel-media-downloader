@@ -374,6 +374,7 @@ class TestDownloadAndCli(unittest.TestCase):
                 lat=37.2560,
                 lon=-121.9230,
             )
+            self.assertIn("-nostdin", cmd)
             subprocess.run(cmd, check=True)
 
             probe = subprocess.run(

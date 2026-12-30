@@ -429,6 +429,7 @@ def build_ffmpeg_command(
 ) -> list[str]:
     cmd = [
         ffmpeg_bin,
+        "-nostdin",
         "-y",
         "-loglevel",
         "error",

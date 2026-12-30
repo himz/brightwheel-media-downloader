@@ -9,47 +9,44 @@ Designed for both:
 ## How It Works
 
 1. **Browser Userscript (`scraper/brightwheel-scraper.user.js`)** — Runs inside your logged-in Brightwheel tab, auto-scrolls the feed, clicks **Load More**, and exports a single `brightwheel_manifest_*.json` file to your browser's **Downloads** folder (no `GM_download` permission or whitelist headaches).
-2. **Media Processor (`brightwheel-dl` binary or `process_media.py`)** — Concurrently downloads photos and remuxes CloudFront-signed `.m3u8` HLS videos into `.mp4` files using `ffmpeg`, stamping dates, timezone offsets, teacher captions, and optional daycare GPS coordinates.
-
-### Key Features
-
-- **Yearly & incremental modes:** Choose **Full / Yearly Feed** or **Since Date (regular backup)** in the browser panel—the script remembers each child's last export date and automatically stops scrolling once it passes that date.
-- **Idempotent re-runs & automatic year sorting:** Filenames include a deterministic hash of each media URL path (`YYYY-MM-DD_HHMM_<id>.<ext>`), and files are sorted into `photos/<year>/` and `videos/<year>/` using each item's own post date (even across Dec → Jan incremental runs).
-- **Easy Google Photos upload (`--stage-new`):** Optionally collect *only* the newly downloaded photos and videos from the current run into `to_upload/<YYYY-MM-DD>/` so you can drag just the fresh batch into Google Photos.
-- **One-line repeat runs (`--config`):** Save your output folder, daycare GPS, timezone, and staging preference once in `config.json`, then point directly at your `Downloads` folder to automatically pick the newest manifest.
-- **No Python required (optional):** Prebuilt standalone binaries for Windows, macOS, and Linux are built automatically on every GitHub Release.
-- **Crash-safe & full HLS support:** Atomic `.tmp` writes prevent corrupt files; HLS downloader handles CloudFront-signed media playlists, multi-variant master playlists, and `#EXT-X-KEY` / `#EXT-X-MAP` URIs losslessly (`-c copy`).
+2. **Python Downloader (`process_media.py`)** — Concurrently downloads photos and remuxes CloudFront-signed `.m3u8` HLS videos into `.mp4` files using `ffmpeg`, stamping dates, timezone offsets, teacher captions, and optional daycare GPS coordinates.
 
 ---
 
-## Step 1: Install the Browser Userscript (All Platforms)
+## Quick Start (5 Minutes)
+
+### Recommended Naming & Folder Convention
+
+Following one simple convention makes every command below copy-paste ready:
+- **Manifest labels in Brightwheel:** `2026_photos` and `2026_videos` *(or just `2026` if exporting together)*
+- **Local archive folder:** `Pictures/Brightwheel`
+
+### Step 1: Install the Browser Userscript
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/) in Chrome, Firefox, Edge, or Safari.
 2. Open the extension Dashboard → **+** (Create a new script) → paste the contents of `scraper/brightwheel-scraper.user.js` → **Save**.
 
-## Step 2: Choose How to Run the Downloader
+### Step 2: Clone & One-Time Setup
 
-### Option A: Standalone Binary (Recommended — No Python Required)
+Install **Python 3.9+** and **FFmpeg** (FFmpeg is only needed for videos), then create a local `.venv` so dependencies stay isolated:
 
-Download the latest binary for your OS from the **[Releases](https://github.com/himz/brightwheel-media-downloader/releases)** page:
-- **Windows:** `brightwheel-dl-windows-x64.exe`
-- **macOS (Apple Silicon):** `brightwheel-dl-macos-arm64`
-- **Linux (x64):** `brightwheel-dl-linux-x64`
+#### macOS
+```bash
+brew install python ffmpeg
+git clone https://github.com/himz/brightwheel-media-downloader.git
+cd brightwheel-media-downloader
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
 
-Photos work immediately with zero other installs. To download **videos**, install **FFmpeg** once:
-- **Windows (PowerShell):** `winget install Gyan.FFmpeg` *(then open a new PowerShell window, or drop `ffmpeg.exe` in the same folder as `brightwheel-dl-windows-x64.exe`)*
-- **macOS:** `brew install ffmpeg`
-- **Ubuntu / Debian / WSL:** `sudo apt install ffmpeg`
-
-> **macOS first-run tip:** If macOS blocks the unsigned binary, allow it once with:
-> ```bash
-> chmod +x ~/Downloads/brightwheel-dl-macos-arm64
-> xattr -d com.apple.quarantine ~/Downloads/brightwheel-dl-macos-arm64
-> ```
-
-### Option B: Run from Source (Python 3.9+)
-
-Install **Python 3.9+** and **FFmpeg**, then clone and install dependencies:
+#### Linux / Windows (WSL Ubuntu)
+```bash
+sudo apt update && sudo apt install -y python3 python3-venv ffmpeg
+git clone https://github.com/himz/brightwheel-media-downloader.git
+cd brightwheel-media-downloader
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
 
 #### Windows (PowerShell)
 ```powershell
@@ -57,116 +54,75 @@ winget install Python.Python.3.12
 winget install Gyan.FFmpeg
 git clone https://github.com/himz/brightwheel-media-downloader.git
 cd brightwheel-media-downloader
-py -m pip install -r requirements.txt
+py -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
 ```
 
-#### Windows (WSL / Ubuntu)
-```bash
-sudo apt update && sudo apt install -y python3 python3-pip ffmpeg
-git clone https://github.com/himz/brightwheel-media-downloader.git
-cd brightwheel-media-downloader
-python3 -m pip install -r requirements.txt
-```
+> **Tip:** Always run commands with `.venv/bin/python3` (or `.venv\Scripts\python.exe` on Windows) as shown below—that way you never forget `source .venv/bin/activate` in a new terminal and accidentally skip EXIF stamping.
 
-#### macOS
-```bash
-brew install python ffmpeg
-git clone https://github.com/himz/brightwheel-media-downloader.git
-cd brightwheel-media-downloader
-python3 -m pip install -r requirements.txt
-```
+### Step 3: Export from Brightwheel & Download
 
-#### Linux (Ubuntu / Debian)
-```bash
-sudo apt update && sudo apt install -y python3 python3-pip ffmpeg
-git clone https://github.com/himz/brightwheel-media-downloader.git
-cd brightwheel-media-downloader
-python3 -m pip install -r requirements.txt
-```
-
----
-
-## Usage
-
-### 1. Export a Manifest from Brightwheel
-
-1. Open your child's Brightwheel activity feed at `https://schools.mybrightwheel.com/`.
+1. Open your child's Brightwheel feed at `https://schools.mybrightwheel.com/` and filter by **one year** (and optionally **Photos** or **Videos** separately to keep batches clean).
 2. Refresh the page (`Ctrl+F5` / `Cmd+Shift+R`) so **⬇️ Export Media Manifest** appears in the bottom-right corner.
-3. Click **⬇️ Export Media Manifest** and choose a mode:
-   - **Full / Yearly Feed** — *(Tip: filter Brightwheel by one year first to keep browser memory low and finish before signed URLs expire.)* Enter the year (e.g., `2026`) and click **Start Export**.
-   - **Since Date (regular backup)** — Automatically pre-filled with the newest date from your previous export on this child's feed. Stops scrolling automatically once the feed passes that date.
-4. Keep the tab active while it scrolls and clicks **Load More**. When finished, your browser downloads `brightwheel_manifest_<label>.json` into your **Downloads** folder. *(Click the red **⏹️ Stop & Export** button anytime to stop early.)*
-
-### 2. Download & Stamp Metadata
-
-Run the downloader soon after exporting (Brightwheel's CloudFront signed URLs typically expire after a few hours). Passing your **Downloads** folder automatically selects the newest `brightwheel_manifest_*.json`:
-
-#### Windows (PowerShell)
-```powershell
-# Using standalone binary:
-.\brightwheel-dl-windows-x64.exe "$env:USERPROFILE\Downloads" --out-dir "$env:USERPROFILE\Pictures\Brightwheel"
-
-# Or using Python source:
-py process_media.py "$env:USERPROFILE\Downloads" --out-dir "$env:USERPROFILE\Pictures\Brightwheel"
-```
-
-#### Windows (WSL)
-```bash
-python3 process_media.py /mnt/c/Users/<YourWindowsUsername>/Downloads --out-dir /mnt/c/Users/<YourWindowsUsername>/Pictures/Brightwheel
-```
+3. Click **⬇️ Export Media Manifest**, leave **Full / Yearly Feed** selected, enter `2026_photos` (or `2026_videos` / `2026`), and click **Start Export**.
+4. Keep the tab active while it scrolls and clicks **Load More**. When done, it saves `brightwheel_manifest_2026_photos.json` to your **Downloads** folder. *(Click the red **⏹️ Stop & Export** button anytime to stop early.)*
+5. Run the downloader soon after exporting (Brightwheel's signed URLs expire after a few hours):
 
 #### macOS / Linux
 ```bash
-# Using standalone binary (macOS example):
-./brightwheel-dl-macos-arm64 ~/Downloads --out-dir ~/Pictures/Brightwheel
-
-# Or using Python source:
-python3 process_media.py ~/Downloads --out-dir ~/Pictures/Brightwheel
+.venv/bin/python3 process_media.py \
+  ~/Downloads/brightwheel_manifest_2026*.json \
+  --out-dir ~/Pictures/Brightwheel
 ```
 
-Optional — pin photos and videos to your daycare's location on the Google Photos / Apple Photos map by adding `--lat` and `--lon`:
+#### Windows (WSL)
+*(Replace `<YourName>` with your Windows username)*
 ```bash
-python3 process_media.py ~/Downloads --out-dir ~/Pictures/Brightwheel --lat 37.2560 --lon -121.9230
+.venv/bin/python3 process_media.py \
+  /mnt/c/Users/<YourName>/Downloads/brightwheel_manifest_2026*.json \
+  --out-dir /mnt/c/Users/<YourName>/Pictures/Brightwheel
 ```
 
-### 3. Regular Backups → Local Archive & Google Photos
+#### Windows (PowerShell)
+```powershell
+.venv\Scripts\python.exe process_media.py `
+  "$env:USERPROFILE\Downloads\brightwheel_manifest_2026*.json" `
+  --out-dir "$env:USERPROFILE\Pictures\Brightwheel"
+```
 
-For effortless weekly or monthly runs, copy `config.example.json` to `config.json` once and set your archive path, optional daycare GPS, and `"stage_new": true`:
+- **Optional daycare map pin:** Add `--lat 37.2560 --lon -121.9230` to stamp GPS coordinates for Google Photos / Apple Photos.
+- **Additional years:** Swap `2026` for `2025`, `2024`, etc. (or use `brightwheel_manifest_*.json`—already-downloaded files are automatically skipped!).
 
+#### Quick Verify
 ```bash
-cp config.example.json config.json
+# Count downloaded files per year
+for d in ~/Pictures/Brightwheel/photos/* ~/Pictures/Brightwheel/videos/*; do
+  [ -d "$d" ] && echo "$(ls -1 "$d" | wc -l)  $d"
+done
 ```
-
-*(Note: `config.json` is listed in `.gitignore` so personal paths and daycare coordinates are never committed.)*
-
-Then every regular backup is a single command:
-- **macOS / Linux:** `python3 process_media.py --config config.json ~/Downloads`
-- **Windows (PowerShell):** `py process_media.py --config config.json "$env:USERPROFILE\Downloads"` *(or `.\brightwheel-dl-windows-x64.exe --config config.json "$env:USERPROFILE\Downloads"`)*
-
-**Getting new memories into Google Photos:**
-- **Option 1 — Fast drag-and-drop (great for shared family albums):** With `"stage_new": true` (or `--stage-new`), every newly downloaded photo and video from this run is also linked into `<out-dir>/to_upload/<YYYY-MM-DD>/`. Drag that single folder into [photos.google.com](https://photos.google.com), upload, and delete `to_upload/<YYYY-MM-DD>/` afterward—your master archive in `photos/` and `videos/` stays intact.
-- **Option 2 — Hands-off automatic sync:** Point **Google Drive for Desktop** (set to back up to Google Photos) — or self-hosted **Immich** / **iCloud Drive** — at your `photos/` and `videos/` folders. Every time you run the downloader, only newly downloaded files sync automatically.
 
 ---
 
-### CLI Options
+## Regular Backups (Weekly / Monthly → Local + Google Photos)
 
-| Flag | Default | Description |
-| --- | --- | --- |
-| `manifests` | *(required)* | One or more `brightwheel_manifest_*.json` files, or a directory (e.g. `~/Downloads`) to auto-select the newest manifest |
-| `--config PATH` | `None` | JSON config file for default options (CLI flags override config values) |
-| `--out-dir DIR` | Current directory | Base archive directory |
-| `--lat FLOAT` | `None` | Daycare latitude (`-90` to `90`); must be paired with `--lon` |
-| `--lon FLOAT` | `None` | Daycare longitude (`-180` to `180`); must be paired with `--lat` |
-| `--timezone TZ` | System local TZ | IANA timezone for post timestamps (e.g., `America/Los_Angeles`) |
-| `--workers N` | `4` | Number of concurrent downloads |
-| `--retries N` | `3` | Retry attempts for transient network errors |
-| `--timeout SEC` | `30` | HTTP request timeout in seconds |
-| `--skip-photos` | `False` | Download videos only |
-| `--skip-videos` | `False` | Download photos only |
-| `--stage-new` | `False` | Also link/copy newly downloaded files into `<out-dir>/to_upload/<YYYY-MM-DD>/` |
-| `--stage-dir DIR` | `None` | Custom directory for staging newly downloaded files (implies `--stage-new`) |
-| `--dry-run` | `False` | Preview files that would be downloaded without writing anything |
+1. Copy the sample config once and fill in your archive path, optional daycare GPS, and `"stage_new": true`:
+   ```bash
+   cp config.example.json config.json
+   ```
+   *(Note: `config.json` is in `.gitignore` so personal paths and coordinates are never committed.)*
+2. Whenever you want to grab new memories, click **⬇️ Export Media Manifest** in Brightwheel, select **Since Date (regular backup)** (automatically pre-filled with the newest date from your previous export on that child's feed), and click **Start Export**. It stops automatically once it passes that date.
+3. Run one short command pointing at your `Downloads` folder (it automatically picks the newest `brightwheel_manifest_*.json`):
+   - **macOS / Linux:** `.venv/bin/python3 process_media.py --config config.json ~/Downloads`
+   - **Windows (WSL):** `.venv/bin/python3 process_media.py --config config.json /mnt/c/Users/<YourName>/Downloads`
+   - **Windows (PowerShell):** `.venv\Scripts\python.exe process_media.py --config config.json "$env:USERPROFILE\Downloads"`
+
+### Getting Memories into Google Photos
+- **Manual drag-and-drop (great for adding directly to a shared family album):**
+  - For a **yearly archive**, drag `photos/<year>/` and `videos/<year>/` straight into [photos.google.com](https://photos.google.com).
+  - For **regular backups** with `--stage-new` (or `"stage_new": true` in `config.json`), every *newly downloaded* photo and video from that run is also linked into `<out-dir>/to_upload/<YYYY-MM-DD>/`. Drag that single folder into Google Photos and delete `to_upload/<YYYY-MM-DD>/` afterward—your master archive in `photos/` and `videos/` stays untouched.
+- **Hands-off automatic sync:** Point **Google Drive for Desktop** (set to back up to Google Photos) — or self-hosted **Immich** / **iCloud Drive** — at your `photos/` and `videos/` folders.
+
+---
 
 ## Output Structure
 
@@ -186,41 +142,101 @@ Then every regular backup is a single command:
         └── 2026-03-15_1405_1234567890.mp4
 ```
 
-Re-running the downloader safely skips any photo or video that already exists in your archive.
+Files are named `YYYY-MM-DD_HHMM_<url-hash>.<ext>` and sorted into year folders using each item's own post date (so incremental runs across Dec → Jan stay organized, and re-runs safely skip existing files).
+
+---
+
+## Optional: Standalone Binaries (No Python Required)
+
+Prebuilt executables for Windows (`brightwheel-dl-windows-x64.exe`), macOS (`brightwheel-dl-macos-arm64`), and Linux (`brightwheel-dl-linux-x64`) are published on the **[Releases](https://github.com/himz/brightwheel-media-downloader/releases)** page with `piexif` bundled (you only need FFmpeg for videos). Replace `.venv/bin/python3 process_media.py` in any command above with the binary path:
+
+- **Windows (PowerShell):**
+  ```powershell
+  .\brightwheel-dl-windows-x64.exe "$env:USERPROFILE\Downloads\brightwheel_manifest_2026*.json" --out-dir "$env:USERPROFILE\Pictures\Brightwheel"
+  ```
+- **Linux / WSL:**
+  ```bash
+  chmod +x ./brightwheel-dl-linux-x64
+  ./brightwheel-dl-linux-x64 ~/Downloads/brightwheel_manifest_2026*.json --out-dir ~/Pictures/Brightwheel
+  ```
+- **macOS (Apple Silicon):**
+  ```bash
+  chmod +x ./brightwheel-dl-macos-arm64
+  xattr -d com.apple.quarantine ./brightwheel-dl-macos-arm64   # first run only, if macOS blocks the unsigned binary
+  ./brightwheel-dl-macos-arm64 ~/Downloads/brightwheel_manifest_2026*.json --out-dir ~/Pictures/Brightwheel
+  ```
+
+---
+
+## CLI Options
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `manifests` | *(required)* | One or more `brightwheel_manifest_*.json` files, or a directory (e.g. `~/Downloads`) to auto-select the newest manifest |
+| `--config PATH` | `None` | JSON config file for default options (CLI flags override config values) |
+| `--out-dir DIR` | Current directory | Base archive directory |
+| `--lat FLOAT` | `None` | Daycare latitude (`-90` to `90`); must be paired with `--lon` |
+| `--lon FLOAT` | `None` | Daycare longitude (`-180` to `180`); must be paired with `--lat` |
+| `--timezone TZ` | System local TZ | IANA timezone for post timestamps (e.g., `America/Los_Angeles`) |
+| `--workers N` | `4` | Number of concurrent downloads |
+| `--retries N` | `3` | Retry attempts for transient network errors |
+| `--timeout SEC` | `30` | HTTP request timeout in seconds |
+| `--skip-photos` | `False` | Download videos only |
+| `--skip-videos` | `False` | Download photos only |
+| `--stage-new` | `False` | Also link/copy newly downloaded files into `<out-dir>/to_upload/<YYYY-MM-DD>/` |
+| `--stage-dir DIR` | `None` | Custom directory for staging newly downloaded files (implies `--stage-new`) |
+| `--dry-run` | `False` | Preview files that would be downloaded without writing anything |
+
+---
+
+## FAQ & Troubleshooting
+
+### Typed characters stopped showing up in my terminal after pressing `Ctrl+C`
+If `ffmpeg` gets interrupted mid-download, it can occasionally leave terminal echo turned off so your typing looks invisible. Type this (even though you won't see the letters) and press **Enter**:
+```bash
+stty sane
+```
+If your terminal still looks garbled, type `reset` and press **Enter**. *(Recent versions pass `-nostdin` to `ffmpeg` to prevent this automatically.)*
+
+### `[note] 'piexif' not installed — photos will skip EXIF stamping`
+You ran system `python3` instead of the virtual environment where `piexif` was installed. Run with `.venv/bin/python3 process_media.py ...` (or `.venv\Scripts\python.exe` on Windows). If photos were already downloaded without EXIF during that run, delete that year's `photos/<year>/` folder and re-run with `.venv/bin/python3` so they get re-downloaded with full EXIF dates and captions.
+
+### `error: externally-managed-environment` when running `pip install`
+Ubuntu 24.04, Debian, and Homebrew macOS block global `pip install`. Use the `.venv` setup commands in **Step 2** above.
+
+### `HTTP 403 (signed URL likely expired)`
+Brightwheel's CloudFront media URLs expire after a few hours. Re-export the manifest from Brightwheel and re-run `process_media.py` — every file already downloaded will be skipped automatically.
+
+### I previously uploaded Brightwheel photos to Google Photos without proper dates—should I delete them first?
+**Yes.** Because the newly downloaded files have EXIF/MP4 timestamps and captions embedded, their file hashes differ from the old unstamped files—uploading without deleting first creates duplicates. You can easily find and select your old upload batch at Google Photos' **Recently Added** view (`https://photos.google.com/search/_tra_`), move them to Trash (60-day safety net), and then upload your newly stamped folders.
+
+### I exported separate photo and video manifests—why did passing `~/Downloads` only process one?
+Passing a directory automatically picks only the **single newest** `brightwheel_manifest_*.json` file. When you export multiple manifests (e.g., `2026_photos` and `2026_videos`), pass a wildcard (`~/Downloads/brightwheel_manifest_2026*.json`) or list both file paths.
+
+### What is the `to_upload/` folder for?
+It is only created when you pass `--stage-new` (or set `"stage_new": true` in `config.json`). It holds only the newly downloaded files from that run so you can drag just the new batch into Google Photos and delete `to_upload/<date>/` afterward without affecting `photos/` or `videos/`.
+
+### No export button appears on Brightwheel / dates or captions look wrong
+Make sure Tampermonkey is enabled for `schools.mybrightwheel.com` and do a hard refresh (`Ctrl+F5` / `Cmd+Shift+R`). Brightwheel occasionally updates CSS class names (`dayLabel`, `activity-card-module-card`); if dates or captions ever fall back to defaults, inspect an activity card in DevTools and open an issue or PR updating the selectors in `scraper/brightwheel-scraper.user.js`.
+
+---
 
 ## Privacy & Security
 
 > **Do not share or commit `brightwheel_manifest_*.json` or `config.json`.**
 > Exported manifests contain temporary signed URLs to your child's private photos and videos, along with dates and teacher captions. Both are listed in `.gitignore` by default, and you can safely delete manifest files from `Downloads` once your download finishes.
 
-## Troubleshooting
-
-- **`HTTP 403 (signed URL likely expired)`:** Brightwheel's CloudFront URLs expire after a few hours. Re-export the manifest from the browser and re-run the downloader — already-downloaded files will be skipped automatically.
-- **No button appears on Brightwheel:** Make sure Tampermonkey is enabled for `schools.mybrightwheel.com` and do a hard refresh (`Ctrl+F5` / `Cmd+Shift+R`).
-- **`'piexif' not installed` note:** Photos still download with accurate file modification timestamps, but EXIF tags inside JPEG files require `pip install -r requirements.txt` (already bundled in the standalone binaries).
-- **Brightwheel DOM changes:** Brightwheel occasionally updates CSS class names (`dayLabel`, `activity-card-module-card`). If dates or captions ever fall back to defaults, inspect an activity card in DevTools and open an issue or PR updating the selectors in `scraper/brightwheel-scraper.user.js`.
-
 ## Development & Publishing Releases
 
-### Running Tests
-
-No third-party test packages are required—the test suites use Python's built-in `unittest` and Node's built-in test runner:
-
 ```bash
+# Run unit tests (no third-party test packages required)
 python3 -m unittest discover -s tests -v
 node --test tests/test_scraper.mjs
-```
 
-### Building a GitHub Release
-
-Push a version tag to automatically build and publish standalone binaries for Windows, macOS, and Linux (plus `SHA256SUMS.txt`) via `.github/workflows/release.yml`:
-
-```bash
+# Publish a new release with standalone binaries
 git tag v1.0.0
 git push origin v1.0.0
 ```
-
-You can also trigger the workflow manually from the GitHub **Actions** tab (**Release Standalone Binaries** → **Run workflow**).
 
 ## Disclaimer
 

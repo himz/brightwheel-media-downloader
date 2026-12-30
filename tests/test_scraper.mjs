@@ -61,6 +61,15 @@ test('extractMetadataFromText extracts time and isolates teacher captions', () =
     const meta = scraper.extractMetadataFromText(cardText);
     assert.equal(meta.time, '10:42');
     assert.equal(meta.caption, 'Building a huge block tower with friends!');
+
+    const videoCardText = `
+        4:06 PM
+        Show and tell!
+        Play Video
+    `;
+    const videoMeta = scraper.extractMetadataFromText(videoCardText);
+    assert.equal(videoMeta.time, '16:06');
+    assert.equal(videoMeta.caption, 'Show and tell!');
 });
 
 test('buildManifest computes photo and video counts accurately', () => {

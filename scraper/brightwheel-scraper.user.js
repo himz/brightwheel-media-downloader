@@ -20,7 +20,7 @@
 
     const BOILERPLATE_PATTERNS = [
         /^\d{1,2}:\d{2}\s*[AP]M$/i,
-        /^(photo|video|daily report|download|share|like|comment|view|load more)$/i,
+        /^(photo|video|daily report|download|share|like|comment|view|load more|play video|pause|mute|unmute|fullscreen)$/i,
         /was in a (photo|video)/i,
         /^link to full size image/i
     ];
