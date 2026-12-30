@@ -651,13 +651,13 @@ def build_arg_parser(defaults: Optional[dict[str, Any]] = None) -> argparse.Argu
         "--lat",
         type=float,
         default=None,
-        help="Optional daycare latitude (e.g., 37.2560); must be paired with --lon",
+        help="Optional daycare latitude (e.g., 37.7749); must be paired with --lon",
     )
     parser.add_argument(
         "--lon",
         type=float,
         default=None,
-        help="Optional daycare longitude (e.g., -121.9230); must be paired with --lat",
+        help="Optional daycare longitude (e.g., -122.4194); must be paired with --lat",
     )
     parser.add_argument(
         "--timezone",

@@ -102,7 +102,7 @@ py -m venv .venv
   --out-dir "$env:USERPROFILE\Pictures\Brightwheel"
 ```
 
-- **Optional daycare map pin:** Add `--lat 37.2560 --lon -121.9230` to stamp GPS coordinates for Google Photos / Apple Photos.
+- **Optional daycare map pin:** Add `--lat 37.7749 --lon -122.4194` to stamp GPS coordinates for Google Photos / Apple Photos.
 - **Additional years:** Swap `2026` for `2025`, `2024`, etc. (or use `brightwheel_manifest_*.json`—already-downloaded files are automatically skipped!).
 
 #### Quick Verify

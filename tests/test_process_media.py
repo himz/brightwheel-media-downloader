@@ -73,11 +73,11 @@ class TestDateTimeAndGps(unittest.TestCase):
         self.assertIsNone(pm.parse_local_datetime("Unknown-Date", "12:00", tz=tz))
 
     def test_gps_dms_and_iso6709(self):
-        dms = pm.to_dms_rational(-121.9230)
-        self.assertEqual(dms[0], (121, 1))
-        self.assertEqual(dms[1], (55, 1))
-        self.assertAlmostEqual(dms[2][0] / dms[2][1], 22.8, places=2)
-        self.assertEqual(pm.format_iso6709(37.256, -121.923), "+37.2560-121.9230/")
+        dms = pm.to_dms_rational(-122.4194)
+        self.assertEqual(dms[0], (122, 1))
+        self.assertEqual(dms[1], (25, 1))
+        self.assertAlmostEqual(dms[2][0] / dms[2][1], 9.84, places=2)
+        self.assertEqual(pm.format_iso6709(37.7749, -122.4194), "+37.7749-122.4194/")
 
 
 class TestHlsPatching(unittest.TestCase):
@@ -371,8 +371,8 @@ class TestDownloadAndCli(unittest.TestCase):
                 out_mp4,
                 dt,
                 caption="Outdoor bubbles",
-                lat=37.2560,
-                lon=-121.9230,
+                lat=37.7749,
+                lon=-122.4194,
             )
             self.assertIn("-nostdin", cmd)
             subprocess.run(cmd, check=True)
@@ -398,7 +398,7 @@ class TestDownloadAndCli(unittest.TestCase):
             self.assertTrue(creation_time.endswith("Z"), creation_time)
             self.assertEqual(tags.get("com.apple.quicktime.creationdate"), "2026-06-20T15:45:00-07:00")
             self.assertEqual(tags.get("comment"), "Outdoor bubbles")
-            self.assertIn("+37.2560-121.9230", tags.get("com.apple.quicktime.location.ISO6709", ""))
+            self.assertIn("+37.7749-122.4194", tags.get("com.apple.quicktime.location.ISO6709", ""))
 
 
 if __name__ == "__main__":
