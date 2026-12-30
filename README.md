@@ -62,10 +62,22 @@ py -m venv .venv
 
 ### Step 3: Export from Brightwheel & Download
 
-1. Open your child's Brightwheel feed at `https://schools.mybrightwheel.com/` and filter by **one year** (and optionally **Photos** or **Videos** separately to keep batches clean).
-2. Refresh the page (`Ctrl+F5` / `Cmd+Shift+R`) so **⬇️ Export Media Manifest** appears in the bottom-right corner.
-3. Click **⬇️ Export Media Manifest**, leave **Full / Yearly Feed** selected, enter `2026_photos` (or `2026_videos` / `2026`), and click **Start Export**.
-4. Keep the tab active while it scrolls and clicks **Load More**. When done, it saves `brightwheel_manifest_2026_photos.json` to your **Downloads** folder. *(Click the red **⏹️ Stop & Export** button anytime to stop early.)*
+1. Open your child's Brightwheel feed at `https://schools.mybrightwheel.com/` and filter by **one year** (and optionally **Photo** or **Video** under *Action type* to keep batches clean):
+
+   ![Filter Brightwheel feed by date range and action type](docs/images/01-brightwheel-filter.png)
+
+2. Refresh the page (`Ctrl+F5` / `Cmd+Shift+R`) so **⬇️ Export Media Manifest** appears in the bottom-right corner:
+
+   ![Export Media Manifest button](docs/images/02-export-button.png)
+
+3. Click **⬇️ Export Media Manifest**, leave **Full / Yearly Feed** selected, enter a label like `2026_Photos` (or `2026_Videos` / `2026`), and click **Start Export**:
+
+   ![Brightwheel Media Export popup panel](docs/images/03-export-panel.png)
+
+4. Keep the tab active while it scrolls and clicks **Load More**. When done, it saves `brightwheel_manifest_2026_Photos.json` to your **Downloads** folder. *(Click the red **⏹️ Stop & Export** button anytime to stop early.)*
+
+   ![Active export progress button](docs/images/04-export-progress.png)
+
 5. Run the downloader soon after exporting (Brightwheel's signed URLs expire after a few hours):
 
 #### macOS / Linux
